@@ -18,6 +18,7 @@
   #reader { width: 100%; border-radius: 10px; overflow: hidden; }
   #msg { color: #b3261e; font-size: 14px; }
   #history { white-space: pre-line; }
+  #item { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; background: #f5f5f7; padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   #toast { display: none; background: #1a7f37; color: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
 </style>
 </head>
@@ -30,7 +31,9 @@
   <select id="who"></select>
 </div>
 
-<div class="card" id="item" style="display:none">
+<div id="item">
+<div class="card">
+  <div class="small" id="whoView"></div>
   <div class="big" id="code"></div>
   <div id="name"></div>
   <div class="small">現在庫</div>
@@ -44,6 +47,7 @@
   <button id="regBtn">登録</button>
   <div style="height:8px"></div>
   <button class="sub" id="cancelBtn">やめる</button>
+</div>
 </div>
 
 <div class="card">
@@ -128,7 +132,7 @@ function startScan() {
   $('startBtn').style.display = 'none';
   scanner.start(
     { facingMode: 'environment' },
-    { fps: 10, qrbox: { width: 220, height: 220 } },
+    { fps: 10, qrbox: function (w, h) { const m = Math.floor(Math.min(w, h) * 0.9); return { width: m, height: m }; } },
     onScan,
     function () {}
   ).catch(function (e) {
@@ -162,6 +166,7 @@ function show(code) {
   lastCode = code;
   $('item').style.display = 'block';
   $('code').textContent = code;
+  $('whoView').textContent = '入力者: ' + $('who').value;
   $('name').textContent = '検索中…';
   $('stock').textContent = '';
   $('last').textContent = '';
