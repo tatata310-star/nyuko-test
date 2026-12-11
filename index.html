@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="入庫">
+<title>入庫</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 12px; background: #f5f5f7; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  button { font-size: 18px; border: 0; border-radius: 12px; padding: 14px; width: 100%; background: #0071e3; color: #fff; }
+  button:disabled { opacity: .5; }
+  button.sub { background: #e8e8ed; color: #1d1d1f; }
+  input, select { font-size: 22px; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid #ccc; }
+  .big { font-size: 28px; font-weight: 600; }
+  .small { color: #6e6e73; font-size: 14px; }
+  #reader { width: 100%; border-radius: 10px; overflow: hidden; }
+  #msg { color: #b3261e; font-size: 14px; }
+  #history { white-space: pre-line; }
+  #toast { display: none; background: #1a7f37; color: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="card">
+  <div class="small">入力者</div>
+  <select id="who"></select>
+</div>
+
+<div class="card" id="item" style="display:none">
+  <div class="big" id="code"></div>
+  <div id="name"></div>
+  <div class="small">現在庫</div>
+  <div class="big" id="stock"></div>
+  <div class="small" id="last"></div>
+  <div class="small" style="margin-top:12px">入庫数量</div>
+  <input id="qty" type="number" inputmode="numeric" pattern="[0-9]*">
+  <div class="small" style="margin-top:8px">入庫後の在庫</div>
+  <div class="big" id="after"></div>
+  <div style="height:12px"></div>
+  <button id="regBtn">登録</button>
+  <div style="height:8px"></div>
+  <button class="sub" id="cancelBtn">やめる</button>
+</div>
+
+<div class="card">
+  <div id="reader"></div>
+  <div id="msg"></div>
+  <button id="startBtn" style="display:none">カメラを開始</button>
+</div>
+
+<div class="card">
+  <div class="small">今日の自分の入力</div>
+  <div id="history">読み込み中…</div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzLsQk20wpaMOpj6D9CRaEvS33nTOZq11CWZByGb5k1br3iXc_bsUV2nvouIu8DHbRa/exec';
+const KEY = 'test-1234';
+
+const $ = function (id) { return document.getElementById(id); };
+let cur = null;
+let busy = false;
+let lastCode = '';
+let lastAt = 0;
+const scanner = new Html5Qrcode('reader');
+
+function get(params) {
+  const q = new URLSearchParams(Object.assign({ key: KEY }, params));
+  return fetch(API + '?' + q).then(function (r) { return r.json(); });
+}
+
+function post(body) {
+  body.key = KEY;
+  return fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  }).then(function (r) { return r.json(); });
+}
+
+function toast(t) {
+  const e = $('toast');
+  e.textContent = t;
+  e.style.display = 'block';
+  setTimeout(function () { e.style.display = 'none'; }, 4000);
+}
+
+// 入力者の一覧を取得
+get({ action: 'init' }).then(function (r) {
+  r.names.forEach(function (n) {
+    const o = document.createElement('option');
+    o.value = n;
+    o.textContent = n;
+    $('who').appendChild(o);
+  });
+  try {
+    const s = localStorage.getItem('who');
+    if (s) $('who').value = s;
+  } catch (e) {}
+  loadHistory();
+}).catch(function () {
+  $('msg').textContent = '通信できません。URLと合言葉を確認してください';
+});
+
+$('who').onchange = function () {
+  try { localStorage.setItem('who', $('who').value); } catch (e) {}
+  loadHistory();
+};
+
+function loadHistory() {
+  get({ action: 'today', who: $('who').value }).then(function (r) {
+    $('history').textContent = r.list.length
+      ? r.list.map(function (x) { return x.at + '　' + x.code + '　+' + x.qty; }).join('\n')
+      : 'まだありません';
+  }).catch(function () {
+    $('history').textContent = '読み込めませんでした';
+  });
+}
+
+// カメラ(開いたらすぐ読み取り開始)
+function startScan() {
+  $('msg').textContent = '';
+  $('startBtn').style.display = 'none';
+  scanner.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 220, height: 220 } },
+    onScan,
+    function () {}
+  ).catch(function (e) {
+    $('msg').textContent = 'カメラを起動できません: ' + e;
+    $('startBtn').style.display = 'block';
+  });
+}
+$('startBtn').onclick = startScan;
+startScan();
+
+function onScan(text) {
+  if (busy) return;
+  if (text === lastCode && Date.now() - lastAt < 4000) return;
+  busy = true;
+  try { scanner.pause(true); } catch (e) {}
+  show(text);
+}
+
+function closeItem() {
+  $('item').style.display = 'none';
+  cur = null;
+  lastAt = Date.now();
+  busy = false;
+  try { scanner.resume(); } catch (e) {}
+}
+
+function show(code) {
+  cur = null;
+  lastCode = code;
+  $('item').style.display = 'block';
+  $('code').textContent = code;
+  $('name').textContent = '検索中…';
+  $('stock').textContent = '';
+  $('last').textContent = '';
+  $('qty').value = '';
+  $('after').textContent = '';
+  $('regBtn').disabled = true;
+  get({ action: 'lookup', code: code }).then(function (r) {
+    if (!r.found) {
+      $('name').textContent = 'この品番は在庫シートにありません';
+      return;
+    }
+    cur = r;
+    $('name').textContent = r.name;
+    $('stock').textContent = r.stock;
+    $('last').textContent = r.last
+      ? '前回 ' + r.last.at + '　' + r.last.who + '　+' + r.last.qty
+      : '前回の入力はありません';
+    $('regBtn').disabled = false;
+    $('qty').focus();
+  }).catch(function () {
+    $('name').textContent = '通信に失敗しました';
+  });
+}
+
+$('qty').oninput = function () {
+  if (!cur) return;
+  $('after').textContent = cur.stock + (Number($('qty').value) || 0);
+};
+
+$('regBtn').onclick = function () {
+  const q = Number($('qty').value);
+  if (!cur || !q) { alert('数量を入れてください'); return; }
+  const code = cur.code;
+  $('regBtn').disabled = true;
+  $('regBtn').textContent = '登録中…';
+  post({ action: 'register', code: code, qty: q, who: $('who').value }).then(function (r) {
+    if (r.ok) {
+      toast(code + '　+' + q + ' を登録しました(在庫 ' + r.stock + ')');
+      closeItem();
+      loadHistory();
+    } else {
+      alert('登録できませんでした');
+    }
+  }).catch(function () {
+    alert('通信に失敗しました。登録されたかどうかは、今日の入力で確認してください');
+  }).then(function () {
+    $('regBtn').disabled = false;
+    $('regBtn').textContent = '登録';
+  });
+};
+
+$('cancelBtn').onclick = closeItem;
+</script>
+</body>
+</html>
