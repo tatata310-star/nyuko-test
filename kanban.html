@@ -60,51 +60,55 @@
   /* ---------- 看板(用紙) ---------- */
   #sheets { display: flex; flex-direction: column; align-items: center; gap: 18px; }
   .sheetWrap { position: relative; }
-  .sheet { position: absolute; top: 0; left: 0; transform-origin: top left; background: #fff; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.2); break-after: page; page-break-after: always; }
+  .sheet { position: absolute; top: 0; left: 0; transform-origin: top left; background: #fff; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.2); break-after: page; page-break-after: always; color: #111; }
   .sheet.portrait { width: 210mm; height: 296.6mm; }
   .sheet.landscape { width: 297mm; height: 209.6mm; }
   .sheet svg { display: block; }
   .fit { white-space: nowrap; overflow: hidden; }
 
-  /* 部品ラベル(A と B で共通): 緑の枠 + 白い面 + QR + 品番 + 品名 */
-  .lab { background: #92d050; padding: 4.5mm; width: 100%; height: 100%; }
-  .lab .panel { background: #fff; height: 100%; display: flex; align-items: center; gap: 3.5mm; padding: 2mm 6mm 2mm 2mm; border-radius: 1.5mm; }
-  .lab .qr { height: 100%; aspect-ratio: 1 / 1; flex: none; }
+  /* 部品ラベル(A と B で共通): 左に緑の帯 / 文字は左そろえ / QRは右 */
+  .lab { display: flex; align-items: stretch; width: 100%; height: 100%; background: #fff; }
+  .lab .band { width: 5.5mm; flex: none; background: #14803c; }
+  .lab .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 5mm 0 7mm; }
+  .lab .tri { width: 0; height: 0; border-left: 2.5mm solid transparent; border-right: 2.5mm solid transparent; border-bottom: 4.2mm solid #e00000; margin: 0 0 1mm .5mm; }
+  .lab .code { font-weight: 800; line-height: 1.05; letter-spacing: .005em; color: #000; }
+  .lab .name { color: #3a3a3c; line-height: 1.2; margin-top: 1mm; font-weight: 500; }
+  .lab .place { margin-top: 2.2mm; font-size: 9.5mm; font-weight: 800; }
+  .lab .place span { display: inline-flex; align-items: baseline; gap: 2.4mm; background: #111; color: #fff; padding: .8mm 3.6mm; border-radius: 1.8mm; line-height: 1.25; }
+  .lab .place small { font-size: .48em; font-weight: 600; opacity: .8; }
+  .lab .qr { flex: none; height: 100%; aspect-ratio: 1 / 1; padding: 3.2mm; border-left: .3mm solid #dcdce0; }
   .lab .qr svg { width: 100%; height: 100%; }
-  .lab .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-  .lab .tri { width: 0; height: 0; border-left: 3.2mm solid transparent; border-right: 3.2mm solid transparent; border-bottom: 5.5mm solid #e00000; margin: 0 0 1.5mm 1mm; }
-  .lab .code { font-weight: 800; line-height: 1.08; letter-spacing: .01em; }
-  .lab .name { color: #222; line-height: 1.25; margin-top: 1mm; }
-  .lab .place { margin-top: 2mm; font-size: 6.2mm; font-weight: 700; color: #333; }
-  .lab .place span { background: #222; color: #fff; padding: .4mm 2.4mm; border-radius: 1mm; margin-right: 2mm; font-size: 5mm; font-weight: 600; }
 
-  /* デザインA: 縦5段 */
-  .sheet.A { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); row-gap: .4mm; background: #fff; }
-  .sheet.A .lab .code { font-size: 19mm; }
+  /* デザインA: 縦5段(段のあいだは細い灰色の線 = 切る位置) */
+  .sheet.A { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); background: #fff; }
+  .sheet.A .strip { min-height: 0; box-shadow: inset 0 -.25mm 0 #b0b0b5; }
+  .sheet.A .lab .code { font-size: 20mm; }
   .sheet.A .lab .name { font-size: 8.5mm; }
+  .sheet.A .lab .place { font-size: 8.5mm; margin-top: 1.8mm; }
 
-  /* デザインB: 先入れ先出し */
-  .sheet.B { background: #ffff00; display: flex; flex-direction: column; align-items: center; padding-top: 9mm; }
-  .sheet.B .labB { width: 225mm; height: 64mm; flex: none; }
+  /* デザインB: 先入れ先出し(黄色 + 黒 = 最も目立つ組み合わせ) */
+  .sheet.B { background: #ffd60a; display: flex; flex-direction: column; align-items: center; padding-top: 8mm; }
+  .sheet.B .labB { width: 262mm; height: 62mm; flex: none; border: 1.2mm solid #111; border-radius: 4mm; overflow: hidden; }
   .sheet.B .lab .code { font-size: 22mm; }
   .sheet.B .lab .name { font-size: 9mm; }
-  .sheet.B .fifo { color: #0a5cff; font-weight: 800; text-align: center; line-height: 1.2; margin-top: 11mm; width: 280mm; }
-  .sheet.B .fifo .l1 { font-size: 26mm; }
-  .sheet.B .fifo .l2 { font-size: 20mm; margin-top: 2mm; }
-  .sheet.B .arrow { margin-top: auto; margin-bottom: 4mm; }
-  .sheet.B .arrow svg { width: 62mm; height: 52mm; }
+  .sheet.B .lab .place { font-size: 8.5mm; margin-top: 1.8mm; }
+  .sheet.B .fifo { width: 281mm; text-align: center; margin-top: 8mm; }
+  .sheet.B .fifo .l1 { font-size: 27mm; font-weight: 900; line-height: 1.15; color: #111; }
+  .sheet.B .fifo .l2 { display: inline-block; max-width: 100%; margin-top: 3mm; background: #111; color: #ffd60a; font-size: 15mm; font-weight: 800; line-height: 1.25; padding: 1.5mm 9mm; border-radius: 3mm; }
+  .sheet.B .arrow { margin-top: auto; margin-bottom: 5mm; }
+  .sheet.B .arrow svg { width: 60mm; height: 44mm; }
 
-  /* デザインC: 横3段・客先カラー */
+  /* デザインC: 横3段(客先の色の枠 + 白い面) */
   .sheet.C { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); row-gap: .4mm; background: #fff; }
-  .rowC { padding: 5mm 6mm; min-height: 0; }
-  .cBox { height: 100%; border: .35mm solid #000; display: flex; flex-direction: column; background: #fff; }
-  .cTop { flex: 1; min-height: 0; display: flex; align-items: center; gap: 5mm; padding: 1.5mm 3mm 1.5mm 1.5mm; }
+  .rowC { padding: 3.5mm 4.5mm; min-height: 0; }
+  .cBox { height: 100%; background: #fff; border-radius: 2.2mm; overflow: hidden; display: flex; flex-direction: column; }
+  .cTop { flex: 1; min-height: 0; display: flex; align-items: center; gap: 5mm; padding: 1.5mm 6mm 1.5mm 1.5mm; }
   .cTop .qr { height: 100%; aspect-ratio: 1 / 1; flex: none; }
   .cTop .qr svg { width: 100%; height: 100%; }
-  .cName { flex: 1; min-width: 0; text-align: center; font-weight: 800; font-size: 24mm; line-height: 1.1; }
-  .cBottom { flex: none; height: 15mm; border-top: .35mm solid #000; background: #f2f2f2; display: flex; align-items: center; padding: 0 5mm; gap: 6mm; }
-  .cBottom .cust { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: 9mm; }
-  .cBottom .meta { font-size: 5.6mm; color: #333; font-weight: 600; white-space: nowrap; }
+  .cName { flex: 1; min-width: 0; text-align: center; font-weight: 900; font-size: 26mm; line-height: 1.1; color: #000; }
+  .cBottom { flex: none; height: 15mm; background: #f2f2f4; display: flex; align-items: center; padding: 0 6mm; gap: 6mm; }
+  .cBottom .cust { flex: 1; min-width: 0; text-align: center; font-weight: 800; font-size: 10mm; }
+  .cBottom .meta { font-size: 5.6mm; color: #3a3a3c; font-weight: 700; white-space: nowrap; }
 
   @media (max-width: 640px) { .designs { grid-template-columns: 1fr; } .dcard .s, .dcard .n { display: inline-block; margin: 0 8px 0 0; } }
 
@@ -2621,23 +2625,22 @@ function qrSvg(text) {
 
 // ---------- 看板のつくり ----------
 function labelHtml(i) {
-  return '<div class="lab"><div class="panel">' +
-    '<div class="qr">' + qrSvg(i.code) + '</div>' +
+  return '<div class="lab"><div class="band"></div>' +
     '<div class="txt"><div class="tri"></div>' +
     '<div class="code fit">' + esc(i.code) + '</div>' +
     (i.name ? '<div class="name fit">' + esc(i.name) + '</div>' : '') +
-    (i.place ? '<div class="place fit"><span>置き場所</span>' + esc(i.place) + '</div>' : '') +
-    '</div></div></div>';
+    (i.place ? '<div class="place fit"><span><small>置き場所</small>' + esc(i.place) + '</span></div>' : '') +
+    '</div><div class="qr">' + qrSvg(i.code) + '</div></div>';
 }
 
 function sheetA(group) {
-  return '<div class="sheet A portrait">' + group.map(labelHtml).join('') + '</div>';
+  return '<div class="sheet A portrait">' + group.map(function (i) { return '<div class="strip">' + labelHtml(i) + '</div>'; }).join('') + '</div>';
 }
 
 function sheetB(i) {
   return '<div class="sheet B landscape"><div class="labB">' + labelHtml(i) + '</div>' +
     '<div class="fifo"><div class="l1 fit">先入れ先出し</div><div class="l2 fit">このラックから使用すること</div></div>' +
-    '<div class="arrow"><svg viewBox="0 0 100 84"><path d="M34 0H66V40H100L50 84L0 40H34Z" fill="#0a5cff"/></svg></div></div>';
+    '<div class="arrow"><svg viewBox="0 0 100 74"><path d="M33 0H67V36H100L50 74L0 36H33Z" fill="#111"/></svg></div></div>';
 }
 
 function custLabel(c) {
